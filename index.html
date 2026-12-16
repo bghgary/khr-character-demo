@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Khronos avatar demo · Babylon.js</title>
+  <script>
+    (() => {
+      const param = new URLSearchParams(window.location.search).get("scoutTheme");
+      const theme =
+        param || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --cp-bg: #f7f4ef;
+      --cp-bg-elevated: #fcfbf8;
+      --cp-surface: #ffffff;
+      --cp-surface-soft: #f5f5f5;
+      --cp-border: #dedede;
+      --cp-border-strong: #919191;
+      --cp-text: #242424;
+      --cp-text-muted: #5c5c5c;
+      --cp-text-soft: #6f6f6f;
+      --cp-accent: #b11f4b;
+      --cp-accent-hover: #9a1a41;
+      --cp-accent-soft: rgba(177, 31, 75, 0.08);
+      --cp-accent-fg: #ffffff;
+      --cp-success: #16a34a;
+      --cp-danger: #dc2626;
+      --cp-warning: #f59e0b;
+      --cp-link: #0078d4;
+      --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
+      --cp-overlay: rgba(255, 255, 255, 0.8);
+      --cp-panel: rgba(255, 255, 255, 0.86);
+      --cp-panel-strong: rgba(255, 255, 255, 0.96);
+      --cp-sheen: rgba(255, 255, 255, 0.55);
+      --cp-highlight: rgba(177, 31, 75, 0.12);
+    }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --cp-bg: #3d3b3a;
+      --cp-bg-elevated: #343231;
+      --cp-surface: #292929;
+      --cp-surface-soft: #2e2e2e;
+      --cp-border: #474747;
+      --cp-border-strong: #5f5f5f;
+      --cp-text: #dedede;
+      --cp-text-muted: #919191;
+      --cp-text-soft: #b0b0b0;
+      --cp-accent: #fd8ea1;
+      --cp-accent-hover: #fb7b91;
+      --cp-accent-soft: rgba(253, 142, 161, 0.14);
+      --cp-accent-fg: #1a1a1a;
+      --cp-success: #4ade80;
+      --cp-danger: #f87171;
+      --cp-warning: #fbbf24;
+      --cp-link: #4da6ff;
+      --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.32);
+      --cp-overlay: rgba(41, 41, 41, 0.88);
+      --cp-panel: rgba(41, 41, 41, 0.72);
+      --cp-panel-strong: rgba(41, 41, 41, 0.96);
+      --cp-sheen: rgba(255, 255, 255, 0.04);
+      --cp-highlight: rgba(253, 142, 161, 0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--cp-bg);
+      color: var(--cp-text);
+      font: 1rem/1.45 "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    main { max-width: 82rem; margin: auto; padding: 24px; }
+    header { margin-bottom: 16px; }
+    h1 { margin: 0 0 4px; font-size: clamp(1.6rem, 3.4vw, 2.4rem); line-height: 1.2; }
+    h2 { font-size: 1.15rem; margin: 0 0 4px; }
+    p { margin: 0; }
+    .muted, footer { color: var(--cp-text-muted); }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem); gap: 16px; align-items: start; }
+    .card { border: 1px solid var(--cp-border); border-radius: 16px; background: var(--cp-surface); overflow: hidden; }
+    .stage { display: flex; flex-direction: column; }
+    .stage-bar { padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    #status[data-state="ready"] { color: var(--cp-success); }
+    #status[data-state="error"] { color: var(--cp-danger); }
+    canvas { display: block; width: 100%; height: min(65vh, 640px); min-height: 340px; background: var(--cp-bg-elevated); touch-action: none; }
+    aside { padding: 16px; }
+    fieldset { border: 0; padding: 0; margin: 12px 0; min-width: 0; }
+    .buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      font: inherit;
+      border: 1px solid var(--cp-border-strong);
+      border-radius: 0.625rem;
+      background: var(--cp-surface);
+      color: var(--cp-text);
+      padding: 4px 10px;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { border-color: var(--cp-accent); color: var(--cp-accent); }
+    button.primary { background: var(--cp-accent); border-color: var(--cp-accent); color: var(--cp-accent-fg); }
+    button.primary:hover:not(:disabled) { background: var(--cp-accent-hover); color: var(--cp-accent-fg); }
+    button:disabled { cursor: default; opacity: .6; }
+    #sliders { margin-top: 12px; display: grid; gap: 6px; }
+    label { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; align-items: center; }
+    input[type="range"] { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: var(--cp-accent); }
+    dl { margin: 8px 0 0; display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; }
+    dd { margin: 0; text-align: right; }
+    output, dd, code { font-family: Consolas, "Courier New", Courier, monospace; }
+    .readings { border-top: 1px solid var(--cp-border); padding-top: 12px; }
+    footer { font-size: .85rem; margin-top: 12px; }
+    a { color: var(--cp-link); }
+    @media (max-width: 780px) {
+      main { padding: 12px; }
+      .layout { grid-template-columns: 1fr; }
+      canvas { height: 48vh; min-height: 280px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Khronos avatar extensions in Babylon.js</h1>
+      <p class="muted">An Android from the Khronos testbed, driven by expression data in the model.</p>
+    </header>
+    <div class="layout">
+      <section class="card stage" aria-label="Model viewer">
+        <div class="stage-bar">
+          <p id="status" role="status">Loading Android model…</p>
+          <div class="buttons" id="views" aria-label="Views from the model's camera hints"></div>
+        </div>
+        <canvas id="viewport" aria-label="3D Android model. Drag to orbit, scroll to zoom."></canvas>
+      </section>
+      <aside class="card">
+        <h2>Expressions</h2>
+        <p class="muted">Try <strong>Look up</strong>, then <strong>Blink + look up</strong>. The model’s suppression rule blocks the eye rotation during the blink.</p>
+        <fieldset id="controls" aria-label="Avatar expressions" disabled>
+          <div class="buttons">
+            <button type="button" class="primary" data-preset="happy">Smile</button>
+            <button type="button" data-preset="aa">Open mouth</button>
+            <button type="button" data-preset="lookUp">Look up</button>
+            <button type="button" data-preset="blink-look">Blink + look up</button>
+            <button type="button" data-preset="neutral">Reset</button>
+          </div>
+          <div id="sliders"></div>
+        </fieldset>
+        <h2>Reference poses</h2>
+        <fieldset id="poses" aria-label="Reference poses" disabled>
+          <div class="buttons">
+            <button type="button" data-pose="authored" aria-pressed="true">Authored</button>
+            <button type="button" data-pose="t_pose">T-pose</button>
+            <button type="button" data-pose="a_pose">A-pose</button>
+          </div>
+        </fieldset>
+        <div class="readings">
+          <h2>Character data</h2>
+          <dl>
+            <dt>KHR_character designation</dt><dd id="character-designation">–</dd>
+            <dt>Skeleton mapping set</dt><dd id="mapping-set">–</dd>
+            <dt>Mapped roles</dt><dd id="mapping-roles">–</dd>
+            <dt>Sample roles</dt><dd id="mapping-sample">–</dd>
+            <dt>Look-at target (dot)</dt><dd id="lookat-count">–</dd>
+            <dt>Visibility hints</dt><dd id="visibility">–</dd>
+          </dl>
+        </div>
+        <div class="readings">
+          <h2>Live values</h2>
+          <dl>
+            <dt>Changed face morph weights</dt><dd id="morph-count">–</dd>
+            <dt>Eye joint rotation</dt><dd id="eye-angle">–</dd>
+            <dt>Look-up driver (input → effective)</dt><dd id="look-driver">–</dd>
+          </dl>
+        </div>
+      </aside>
+    </div>
+    <footer>
+      Android by Squarebit Studios, adapted by the
+      <a href="https://github.com/Kjakubzak/khr_character_testbed/blob/681cd2f09b5bb3db432b5fad1ff060f24d6abe4a/Assets/SampleAssets/ATTRIBUTION.md">KHR Character testbed</a>,
+      <a href="https://creativecommons.org/licenses/by-sa/4.0/">Creative Commons Attribution-ShareAlike 4.0</a>.
+      The model is unchanged in this demo.
+      Babylon.js experimental loader: <code>9253ea4362</code>.
+      <a id="model-download" download="pubchar.glb" hidden>Download the model</a>
+    </footer>
+  </main>
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>
